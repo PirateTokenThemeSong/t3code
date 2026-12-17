@@ -10,7 +10,7 @@ import type { EffortDisplay } from "@t3tools/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
@@ -27,7 +27,6 @@ import type { ComposerControlSize } from "./ComposerControl";
 import { ComposerPermissionsSection, type RuntimeModeOption } from "./ComposerFooterControls";
 import { composerFloatingLayerProps, focusCheckedPermission } from "./composerEventScope";
 import { EffortGlyph, FastBolt, resolveEffortGlyph } from "./EffortGlyph";
-import { DockedPickerContext } from "./ProviderModelPicker";
 import {
   getTraitsSectionVisibility,
   type TraitsSelectionInput,
@@ -548,7 +547,6 @@ function NoEffortRow() {
 export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | null }) {
   const gt = useGT();
   const messages = useMessages();
-  const picker = use(DockedPickerContext);
   const visibility = props.traits
     ? getTraitsSectionVisibility({ ...props.traits, resolve: messages })
     : null;
@@ -567,11 +565,6 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
                 ? gt({ context: "heading for model options" })`Options`
                 : gt({ context: "heading for reasoning effort levels" })`Effort`)}
           </span>
-          {visibility?.modelIsUnavailable ? null : (
-            <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
-              {picker.modelLabel}
-            </span>
-          )}
         </div>
       </div>
       {/* pt-2.5 puts the first level on the same line as the first model. */}

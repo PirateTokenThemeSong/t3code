@@ -51,6 +51,7 @@ import {
 } from "lucide-react";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { Button, InlineButton } from "../ui/button";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useAssetUrls } from "../../assets/assetUrls";
 import { observeResize } from "../../lib/observeResize";
@@ -86,6 +87,7 @@ import {
   workToneIcon,
   workEntryRawCommand,
   buildToolCallExpandedBody,
+  workEntryCommandBrand,
   workEntryIconName,
   sliceThoughtPreviewSource,
   thoughtPreviewMarkdown,
@@ -454,26 +456,31 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       ? workEntry.toolLifecycleStatus === "inProgress"
         ? gt`Thinking`
         : gt`Thought`
-      : questionHeading || (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m));
+      : questionHeading ||
+        (displayLabel ?? workEntryDisplayLabel(workEntry, workspaceRoot, m, ctx.windowsHost));
+  const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
   const item = workEntry.projectedItem?.item;
   const labelOnly = item !== undefined && inspectorRepeatsLabel(item, previewText);
   // An opened edit row wraps a cut-off file name, since its panel no longer repeats the path.
   const opensFileName = expanded && item?.type === "file_change";
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
-  useLayoutEffect(() => {
-    const label = labelRef.current;
-    const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
-    if (!label || !measures || !previewText) return;
-    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
-    measure();
-    return observeResize(label, measure);
-  }, [labelOnly, expanded, opensFileName, labelCutOff, previewText]);
   const wrapLabel = expanded && (labelOnly || (opensFileName && labelCutOff));
   const selectableLabel = wrapLabel || opensFileName;
   const commandNotice =
     !wrapLabel && item?.type === "notification" && item.summary === previewText
       ? commandNotificationLabel(item)
       : undefined;
+  const usesMiddleTruncate =
+    !wrapLabel && !isReasoning && !commandNotice && !threadLabel && previewText.length > 0;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the label fits on one line
+  useLayoutEffect(() => {
+    if (usesMiddleTruncate) return;
+    const label = labelRef.current;
+    const measures = labelOnly ? !expanded : opensFileName && !labelCutOff;
+    if (!label || !measures || !previewText) return;
+    const measure = () => setLabelCutOff(label.scrollWidth > label.clientWidth);
+    measure();
+    return observeResize(label, measure);
+  }, [usesMiddleTruncate, labelOnly, expanded, opensFileName, labelCutOff, previewText]);
   const pendingApproval =
     item?.type === "approval_request" ? ctx.pendingApprovals.get(item.requestId) : undefined;
   if (pendingApproval) return <TimelinePendingApprovalRow approval={pendingApproval} />;
@@ -588,6 +595,8 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     showWarningIndicator || showDestructiveRowStyle
       ? "circle-alert"
       : workEntryIconName(workEntry, m);
+  const entryBrand =
+    showWarningIndicator || showDestructiveRowStyle ? null : workEntryCommandBrand(workEntry);
   const entryToolIcon =
     showWarningIndicator || showDestructiveRowStyle
       ? undefined
@@ -697,7 +706,6 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       : workLogEntryIsToolLike(workEntry)
         ? "text-secondary-label"
         : "text-foreground/80";
-  const threadLabel = isReasoning ? null : threadReadLabel(previewText, workEntry, threadTarget, m);
   const accessiblePreview = [threadLabel?.text ?? previewText, answerPreview]
     .filter(Boolean)
     .join(": ");
@@ -754,6 +762,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
           <ToolActivityIconView
             icon={entryToolIcon}
             fallbackName={entryIconName}
+            brand={entryBrand}
             className="block size-4 shrink-0 stroke-2"
             muted
           />
@@ -770,12 +779,21 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                   ? "whitespace-pre-wrap wrap-anywhere"
                   : commandNotice
                     ? "flex"
-                    : "truncate",
+                    : usesMiddleTruncate
+                      ? undefined
+                      : "truncate",
                 selectableLabel && "select-text!",
                 headingClass,
               )}
             >
-              {isReasoning && !expanded ? (
+              {usesMiddleTruncate ? (
+                <MiddleTruncate
+                  value={previewText}
+                  showTitle={false}
+                  onOverflowChange={setLabelCutOff}
+                  className="flex w-full"
+                />
+              ) : isReasoning && !expanded ? (
                 <ChatMarkdown
                   inline
                   text={sliceThoughtPreviewSource(workEntry.detail ?? previewText)}

@@ -4,10 +4,16 @@ import {
   resolveWorkEntryToolPresentation,
   toolGroupAction,
 } from "@t3tools/client-runtime/work-log/presentation";
+import {
+  classifyCommand,
+  primaryCommandAction,
+  type CommandActionKind,
+} from "@t3tools/client-runtime/work-log/command-actions";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import { isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import type { MessageResolver } from "../../i18n/messages";
+import { commandBrandForTool, type CommandBrandKey } from "./CommandActionIcon";
 import { type TimelineWorkEntry, type TimelineRow } from "./timelineRowContext";
 import { type WorkEntryIconName } from "./TimelineToolActivityIcon";
 
@@ -155,6 +161,73 @@ ${{ input: JSON.stringify(input, null, 2) }}`),
   return blocks.length > 0 ? blocks.join("\n\n") : null;
 }
 
+function commandActionIconName(kind: CommandActionKind): WorkEntryIconName {
+  switch (kind) {
+    case "build":
+      return "hammer";
+    case "check":
+      return "check";
+    case "test":
+      return "flask";
+    case "install":
+      return "package";
+    case "bootstrap":
+    case "download":
+      return "download";
+    case "run":
+    case "start":
+    case "command":
+      return "terminal";
+    case "search":
+      return "search";
+    case "read":
+    case "inspect":
+      return "eye";
+    case "list":
+      return "folder";
+    case "write":
+    case "edit":
+      return "square-pen";
+    case "create":
+      return "folder-plus";
+    case "copy":
+      return "copy";
+    case "move":
+      return "folder";
+    case "delete":
+      return "trash";
+    case "vcs":
+    case "github":
+      return "git-branch";
+    case "process":
+      return "activity";
+    case "database":
+      return "database";
+    case "config":
+      return "wrench";
+    case "network":
+      return "globe";
+  }
+}
+
+export function workEntryCommandPrimaryAtom(
+  workEntry: Pick<TimelineWorkEntry, "command" | "structuredPayload">,
+) {
+  const structured =
+    workEntry.structuredPayload?.type === "command_execution"
+      ? workEntry.structuredPayload.input
+      : undefined;
+  const command = workEntry.command?.trim() || structured?.trim();
+  if (!command) return null;
+  return primaryCommandAction(classifyCommand(command));
+}
+
+export function workEntryCommandBrand(
+  workEntry: Pick<TimelineWorkEntry, "command" | "structuredPayload">,
+): CommandBrandKey | null {
+  return commandBrandForTool(workEntryCommandPrimaryAtom(workEntry)?.tool);
+}
+
 export function workEntryIconName(workEntry: TimelineWorkEntry, m: M): WorkEntryIconName {
   if (workEntry.structuredPayload?.type === "notification") {
     if (workEntry.structuredPayload.outcome === "failed") return "circle-alert";
@@ -186,6 +259,10 @@ export function workEntryIconName(workEntry: TimelineWorkEntry, m: M): WorkEntry
     return "message-circle";
   }
   if (workEntry.itemType === "todo_list") return "list-todo";
+  if (workEntry.itemType === "command_execution") {
+    const commandAtom = workEntryCommandPrimaryAtom(workEntry);
+    if (commandAtom) return commandActionIconName(commandAtom.kind);
+  }
   if (workEntry.toolSurface) return workEntry.toolSurface;
   if (
     workEntry.structuredPayload?.type === "dynamic_tool" &&

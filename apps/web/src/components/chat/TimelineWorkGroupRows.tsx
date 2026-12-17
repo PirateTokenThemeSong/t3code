@@ -23,6 +23,7 @@ import { assetMediaActionsSource } from "./ChatMarkdownMedia";
 import { ChevronDownIcon, ChevronRightIcon, Minimize2Icon, XIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { getVirtualizedScrollFadeClassName } from "../ui/scroll-area";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import {
   liveWorkEntryLabel,
   resolveWorkGroupScrollIndex,
@@ -62,8 +63,10 @@ import {
   sliceThoughtPreviewSource,
   thoughtPreviewMarkdown,
   toolGroupSummaryIconName,
+  workEntryCommandBrand,
   workEntryIconName,
 } from "./TimelineWorkEntryRow.logic";
+import { type CommandBrandKey } from "./CommandActionIcon";
 import { formatWorkingTimerNow } from "./TimelineWorkGroupRows.logic";
 import { useMcpServerIcon } from "./McpServerIconsContext";
 
@@ -554,6 +557,7 @@ function LiveActivityRow({
   iconName,
   iconNode,
   toolIcon,
+  brand,
   failed = false,
   active = false,
   shimmer = false,
@@ -563,6 +567,7 @@ function LiveActivityRow({
   /** Replaces the named icon. */
   iconNode?: ReactNode;
   toolIcon?: ToolActivityIcon | undefined;
+  brand?: CommandBrandKey | null | undefined;
   failed?: boolean;
   active?: boolean;
   shimmer?: boolean;
@@ -579,6 +584,7 @@ function LiveActivityRow({
         iconName={iconName}
         iconNode={iconNode}
         toolIcon={toolIcon}
+        brand={brand}
         failed={failed}
         announceFailure={failed}
         active={animated && !shimmer}
@@ -590,6 +596,7 @@ function LiveActivityRow({
             iconName={iconName}
             iconNode={iconNode}
             toolIcon={toolIcon}
+            brand={brand}
             highlighted
           />
         </ActivityShimmerOverlay>
@@ -603,6 +610,7 @@ function LiveActivityContent({
   iconName,
   iconNode,
   toolIcon,
+  brand,
   failed = false,
   announceFailure = false,
   active = false,
@@ -612,6 +620,7 @@ function LiveActivityContent({
   iconName: WorkEntryIconName | undefined;
   iconNode?: ReactNode;
   toolIcon?: ToolActivityIcon | undefined;
+  brand?: CommandBrandKey | null | undefined;
   failed?: boolean;
   announceFailure?: boolean;
   active?: boolean;
@@ -643,6 +652,7 @@ function LiveActivityContent({
               <ToolActivityIconView
                 icon={toolIcon}
                 fallbackName={iconName}
+                brand={brand}
                 className="block size-4 shrink-0 stroke-2"
                 muted={!highlighted}
               />
@@ -651,15 +661,19 @@ function LiveActivityContent({
         ) : null
       }
       label={
-        <span
-          className={cn(
-            "block truncate",
-            highlighted && "text-foreground",
-            active && "live-tool-shine",
-          )}
-        >
-          {label}
-        </span>
+        typeof label === "string" ? (
+          <MiddleTruncate value={label} showTitle={false} className="flex" />
+        ) : (
+          <span
+            className={cn(
+              "block truncate",
+              highlighted && "text-foreground",
+              active && "live-tool-shine",
+            )}
+          >
+            {label}
+          </span>
+        )
       }
       trailing={
         showTrailingFailureMark ? (
@@ -768,6 +782,7 @@ export function LiveWorkEntryTimelineRow({
         }
         iconName={workEntryIconName(row.entry, m)}
         toolIcon={row.entry.toolIcon ?? row.entry.toolSource?.icon ?? serverIcon}
+        brand={workEntryCommandBrand(row.entry)}
         failed={failed}
         active={row.active}
       />

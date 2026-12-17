@@ -26,6 +26,7 @@ import type { ScopedProjectRef, ScopedThreadRef, ThreadIssueLink } from "@t3tool
 import type {
   EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
+  OrchestrationV2ProviderTurn,
   OrchestrationV2RemoteTaskChild,
   OrchestrationV2ThreadShell,
   NodeId,
@@ -75,6 +76,9 @@ const EMPTY_THREAD_STATUS_ATOM = Atom.make<EnvironmentThreadStatus>("empty").pip
 const EMPTY_VISIBLE_TURN_ITEMS_ATOM = Atom.make(EMPTY_VISIBLE_TURN_ITEMS).pipe(
   Atom.withLabel("web-thread-visible-turn-items:empty"),
 );
+const EMPTY_PROVIDER_TURNS_ATOM = Atom.make<ReadonlyArray<OrchestrationV2ProviderTurn>>(
+  Object.freeze([]),
+).pipe(Atom.withLabel("web-thread-provider-turns:empty"));
 const EMPTY_CHECKPOINT_SUMMARIES_ATOM = Atom.make<ReadonlyArray<ThreadCheckpointSummary>>(
   Object.freeze([]),
 ).pipe(Atom.withLabel("web-thread-checkpoint-summaries:empty"));
@@ -338,6 +342,14 @@ export function useQuietThreadVisibleTurnItems(
     ref === null
       ? EMPTY_VISIBLE_TURN_ITEMS_ATOM
       : environmentThreadDetails.quietVisibleTurnItemsAtom(ref),
+  );
+}
+
+export function useThreadProviderTurns(
+  ref: ScopedThreadRef | null,
+): ReadonlyArray<OrchestrationV2ProviderTurn> {
+  return useAtomValue(
+    ref === null ? EMPTY_PROVIDER_TURNS_ATOM : environmentThreadDetails.providerTurnsAtom(ref),
   );
 }
 
